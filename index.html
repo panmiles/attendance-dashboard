@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Attendance Alert</title>
+
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">⏱</div>
+      <div>
+        <h1>EMPLOYEE ATTENDANCE</h1>
+        <p>ระบบตรวจสอบเวลาเข้า-ออกพนักงาน</p>
+      </div>
+    </div>
+    <div class="header-date" id="today"></div>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <div>
+        <h2>Dashboard</h2>
+        <p>ภาพรวมการบันทึกเวลาเข้า-ออกของพนักงาน</p>
+      </div>
+      <div class="status-online">● ระบบพร้อมใช้งาน</div>
+    </section>
+
+    <section class="summary-grid">
+      <div class="summary-card total">
+        <div class="card-icon">👥</div>
+        <p>รายการบันทึกทั้งหมด</p>
+        <h2 id="totalCount">0</h2>
+        <small>รายการ</small>
+      </div>
+
+      <div class="summary-card normal">
+        <div class="card-icon">✓</div>
+        <p>ปกติ</p>
+        <h2 id="normalCount">0</h2>
+        <small>สแกนเข้าครบและออกครบ</small>
+      </div>
+
+      <div class="summary-card absent">
+        <div class="card-icon">✕</div>
+        <p>ขาดงาน</p>
+        <h2 id="absentCount">0</h2>
+        <small>ไม่มีเวลาสแกนทั้งสองด้าน</small>
+      </div>
+
+      <div class="summary-card missing">
+        <div class="card-icon">!</div>
+        <p>ขาดเวลาเข้า / ออก</p>
+        <h2 id="missingCount">0</h2>
+        <small>มีเวลาสแกนเพียงด้านเดียว</small>
+      </div>
+    </section>
+
+<section class="panel" id="lineAdminPanel">
+  <div class="section-heading">
+    <div>
+      <h2>จัดการลงทะเบียน LINE</h2>
+      <p>ตรวจสอบคำขอเชื่อมต่อ LINE ของพนักงาน</p>
+    </div>
+    <button type="button" class="btn-export" id="loadLineRequestsBtn">
+      ↻ โหลดคำขอ
+    </button>
+  </div>
+
+  <div class="filter-bar">
+    <input
+      type="password"
+      id="adminPassword"
+      placeholder="รหัสผ่านผู้ดูแล"
+    >
+    <button type="button" class="btn-export" id="loginLineAdminBtn">
+      เข้าสู่ระบบผู้ดูแล
+    </button>
+  </div>
+
+  <div id="lineAdminMessage" class="file-name">
+    กรุณาใส่รหัสผ่านผู้ดูแลเพื่อดูคำขอลงทะเบียน
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>รหัสพนักงาน</th>
+          <th>ชื่อ-นามสกุล</th>
+          <th>วันที่ขอ</th>
+          <th>สถานะ</th>
+          <th>จัดการ</th>
+        </tr>
+      </thead>
+      <tbody id="lineRequestTable">
+        <tr>
+          <td colspan="5" class="empty">ยังไม่ได้โหลดข้อมูล</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="lineTestPanel">
+  <div class="section-heading">
+    <div>
+      <h2>ส่งข้อความทดสอบ LINE</h2>
+      <p>ทดสอบการส่งข้อความไปยังพนักงานที่ลงทะเบียนแล้ว</p>
+    </div>
+    <span class="excel-icon">LINE</span>
+  </div>
+
+  <div class="filter-bar">
+    <input
+      type="text"
+      id="testEmployeeCode"
+      placeholder="กรอกรหัสพนักงาน เช่น T10438"
+    >
+
+    <button
+      type="button"
+      class="btn-export"
+      id="sendTestLineBtn"
+    >
+      ส่งข้อความทดสอบ
+    </button>
+  </div>
+
+  <div id="testLineMessage" class="file-name">
+    กรุณากรอกรหัสพนักงานเพื่อทดสอบ
+  </div>
+</section>
+
+
+<section class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-heading">
+      <div>
+        <h3>สัดส่วนการเข้างาน</h3>
+        <p>ภาพรวมสถานะการบันทึกเวลาทั้งหมด</p>
+      </div>
+      <span class="chart-icon">◉</span>
+    </div>
+    <div class="chart-container">
+      <canvas id="attendancePieChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-heading">
+      <div>
+        <h3>สรุปสถานะการเข้างาน</h3>
+        <p>เปรียบเทียบจำนวนรายการในแต่ละสถานะ</p>
+      </div>
+      <span class="chart-icon">▥</span>
+    </div>
+    <div class="chart-container">
+      <canvas id="attendanceBarChart"></canvas>
+    </div>
+  </div>
+</section>
+
+
+    <section class="panel import-panel">
+      <div class="section-heading">
+        <div>
+          <h2>นำเข้าข้อมูลเวลา</h2>
+          <p>อัปโหลดรายงาน Excel จากเครื่องสแกนนิ้ว</p>
+        </div>
+        <span class="excel-icon">XLS</span>
+      </div>
+
+      <label class="upload-area" for="excelFile">
+        <div class="upload-icon">📂</div>
+        <strong>คลิกเพื่อเลือกไฟล์ Excel</strong>
+        <span>รองรับไฟล์ .xlsx และ .xls</span>
+        <input type="file" id="excelFile" accept=".xlsx,.xls">
+      </label>
+
+      <div id="fileName" class="file-name">ยังไม่ได้เลือกไฟล์</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>รายการแจ้งเตือน</h2>
+          <p>แสดงเฉพาะพนักงานที่มีเวลาสแกนผิดปกติ</p>
+        </div>
+        <button class="btn-export" id="exportBtn">
+          ↓ ส่งออก Excel
+        </button>
+      </div>
+
+      <div class="alert-summary">
+        <div class="alert-item">
+          <span class="dot red"></span>
+          ขาดงาน <strong id="alertAbsent">0</strong>
+        </div>
+        <div class="alert-item">
+          <span class="dot orange"></span>
+          ไม่มีเวลาเข้า <strong id="alertNoIn">0</strong>
+        </div>
+        <div class="alert-item">
+          <span class="dot yellow"></span>
+          ไม่มีเวลาออก <strong id="alertNoOut">0</strong>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสพนักงาน</th>
+              <th>ชื่อ-นามสกุล</th>
+              <th>วันที่</th>
+              <th>เวลาเข้า</th>
+              <th>เวลาออก</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="alertTable">
+            <tr>
+              <td colspan="6" class="empty">
+                ยังไม่มีข้อมูล กรุณานำเข้าไฟล์ Excel
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>ข้อมูลพนักงานทั้งหมด</h2>
+          <p>ตรวจสอบและค้นหารายการบันทึกเวลา</p>
+        </div>
+      </div>
+
+     
+<div class="filter-bar">
+  <input
+    id="searchInput"
+    type="text"
+    placeholder="ค้นหารหัสหรือชื่อพนักงาน..."
+  >
+
+  <select id="statusFilter">
+    <option value="">ทุกสถานะ</option>
+    <option value="ปกติ">ปกติ</option>
+    <option value="ขาดงาน">ขาดงาน</option>
+    <option value="ไม่มีเวลาเข้า">ไม่มีเวลาเข้า</option>
+    <option value="ไม่มีเวลาออก">ไม่มีเวลาออก</option>
+    <option value="วันหยุด">วันหยุด</option>
+    <option value="ลาอนุมัติ">ลาอนุมัติ</option>
+    <option value="ตรวจสอบสถานะลา">ตรวจสอบสถานะลา</option>
+  </select>
+
+  <input
+    id="dateFrom"
+    type="date"
+    title="วันที่เริ่มต้น"
+  >
+
+  <input
+    id="dateTo"
+    type="date"
+    title="วันที่สิ้นสุด"
+  >
+
+  
+<button
+  type="button"
+  id="clearFilters"
+  class="btn-export"
+>
+  ล้างตัวกรอง
+</button>
+
+<button
+  type="button"
+  id="exportRecordsBtn"
+  class="btn-export"
+>
+  ส่งออกข้อมูลทั้งหมด Excel
+</button>
+
+
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสพนักงาน</th>
+              <th>ชื่อ-นามสกุล</th>
+              <th>หน่วยงาน</th>
+              <th>วันที่</th>
+              <th>เวลาเข้า</th>
+              <th>เวลาออก</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="recordTable">
+            <tr>
+              <td colspan="7" class="empty">
+                ยังไม่มีข้อมูลพนักงาน
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      Employee Attendance Alert V5
+      <span>ระบบตรวจสอบการบันทึกเวลาพนักงาน</span>
+      
+    <!-- ตารางคำขอไม่อนุมัติ / ยกเลิก -->
+    <section class="request-alert-section">
+      <h2>รายการคำขอไม่อนุมัติ / ยกเลิก</h2>
+
+<button
+  type="button"
+  id="sendRequestAlertsBtn"
+  onclick="sendRequestAlerts()"
+  class="send-alert-btn"
+>
+  ส่ง LINE แจ้งเตือนพนักงาน
+</button>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>รหัสพนักงาน</th>
+              <th>ชื่อ-นามสกุล</th>
+              <th>วันที่</th>
+              <th>ประเภทคำขอ</th>
+              <th>รายละเอียด</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+
+          <tbody id="requestAlertTable">
+            <tr>
+              <td colspan="6" class="empty">
+                ยังไม่มีรายการคำขอ
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    </footer>
+  </main>
+</div>
+<script src="./script.js"></script>
+</body>
+</html>
