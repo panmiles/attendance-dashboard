@@ -183,7 +183,7 @@ function setupAbsenceSummaryExport() {
           employee.code,
           employee.name,
           employee.count,
-          employee.dates.join(", ") || "-"
+          employee.dates.map(date => Number(date.split("/")[0])).join(", ") || "-"
         ])
       ];
 
