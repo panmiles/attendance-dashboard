@@ -154,6 +154,60 @@ function setupRecordsExport() {
   });
 }
 
+function setupAbsenceSummaryExport() {
+  const button = $("exportAbsenceSummaryBtn");
+
+  if (!button) {
+    console.error("ไม่พบปุ่ม exportAbsenceSummaryBtn");
+    return;
+  }
+
+  button.addEventListener("click", async function () {
+    try {
+      if (!allRecords || allRecords.length === 0) {
+        showMessage("กรุณานำเข้าไฟล์ Excel ก่อนส่งออก");
+        return;
+      }
+
+      await loadExcelLibrary();
+
+      if (typeof XLSX === "undefined") {
+        throw new Error("ไม่พบไลบรารี Excel");
+      }
+
+      const summary = getAbsenceSummary();
+
+      const data = [
+        ["รหัสพนักงาน", "ชื่อ-นามสกุล", "จำนวนวันที่ขาดงาน", "วันที่ขาดงาน"],
+        ...summary.map(employee => [
+          employee.code,
+          employee.name,
+          employee.count,
+          employee.dates.join(", ") || "-"
+        ])
+      ];
+
+      const worksheet = XLSX.utils.aoa_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "สรุปขาดงาน"
+      );
+
+      XLSX.writeFile(
+        workbook,
+        "Attendance_Absence_Summary.xlsx"
+      );
+
+    } catch (error) {
+      console.error("Export Error:", error);
+      showMessage("ส่งออกไม่สำเร็จ: " + error.message);
+    }
+  });
+}
+
   // โหลดไลบรารีสำหรับอ่าน Excel
  
 function loadExcelLibrary() {
