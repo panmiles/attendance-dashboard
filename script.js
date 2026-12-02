@@ -600,13 +600,16 @@ function getStatus(record) {
     return "leaveCheck";
   }
 
-  // วันทำงานปกติ
-  if (!inExists && !outExists) return "absent";
+  // ไม่มีเวลาเข้าและออก
+if (!inExists && !outExists) return "absent";
 
-  // มีเวลาเข้าอย่างเดียวหรือออกอย่างเดียว
-  if (!inExists || !outExists) return "absent";
+// ไม่มีเวลาเข้า แต่มีเวลาออก
+if (!inExists && outExists) return "noIn";
 
-  return "normal";
+// มีเวลาเข้า แต่ไม่มีเวลาออก
+if (inExists && !outExists) return "noOut";
+
+return "normal";
 }
 
 
