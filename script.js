@@ -1472,6 +1472,160 @@ if (tableWrapper) {
 }
 
 
+  // =====================================
+  // ระบบสรุปขาดงานรายบุคคล
+  // =====================================
+
+  function getAbsenceDateValue(value) {
+    if (!value) return 0;
+
+    const text = String(value).trim();
+    const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+
+    if (match) {
+      let year = Number(match[3]);
+      if (year > 2400) year -= 543;
+
+      return new Date(
+        year,
+        Number(match[2]) - 1,
+        Number(match[1])
+      ).getTime();
+    }
+
+    return Date.parse(text) || 0;
+  }
+
+  function getAbsenceSummary() {
+    const employees = new Map();
+
+    allRecords.forEach(record => {
+      const code = String(record.code || "").trim();
+      if (!code) return;
+
+      if (!employees.has(code)) {
+        employees.set(code, {
+          code: code,
+          name: String(record.name || "").trim(),
+          dates: new Map()
+        });
+      }
+
+      const employee = employees.get(code);
+
+      if (!employee.name && record.name) {
+        employee.name = String(record.name).trim();
+      }
+
+      if (
+        String(record.status).trim().toLowerCase() === "absent" &&
+        record.date
+      ) {
+        const date = String(record.date).trim();
+        const timestamp = getAbsenceDateValue(date);
+        const key = timestamp ? String(timestamp) : date;
+
+        if (!employee.dates.has(key)) {
+          employee.dates.set(key, date);
+        }
+      }
+    });
+
+    return Array.from(employees.values())
+      .map(employee => ({
+        code: employee.code,
+        name: employee.name || "-",
+        count: employee.dates.size,
+        dates: Array.from(employee.dates.values())
+      }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  function renderAbsenceSummary() {
+    const tbody = $("absenceSummaryTable");
+    const total = $("absenceEmployeeCount");
+
+    if (!tbody) return;
+
+    const summary = getAbsenceSummary();
+
+    if (total) {
+      total.textContent = summary.length;
+    }
+
+    if (!summary.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="4">ไม่พบข้อมูลพนักงาน</td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = summary.map(employee => `
+      <tr>
+        <td>${escapeHTML(employee.code)}</td>
+        <td>${escapeHTML(employee.name)}</td>
+        <td>${employee.count} วัน</td>
+        <td>${escapeHTML(employee.dates.join(", ") || "-")}</td>
+      </tr>
+    `).join("");
+  }
+
+  function setupAbsenceSummaryExport() {
+    const button = $("exportAbsenceSummaryBtn");
+
+    if (!button || button.dataset.absenceReady) return;
+
+    button.dataset.absenceReady = "true";
+
+    button.addEventListener("click", async function () {
+      try {
+        if (!allRecords.length) {
+          alert("กรุณานำเข้าไฟล์ Excel ก่อน");
+          return;
+        }
+
+        await loadExcelLibrary();
+
+        const summary = getAbsenceSummary();
+
+        const data = [
+          [
+            "รหัสพนักงาน",
+            "ชื่อ-นามสกุล",
+            "จำนวนวันที่ขาดงาน",
+            "วันที่ขาดงาน"
+          ],
+          ...summary.map(employee => [
+            employee.code,
+            employee.name,
+            employee.count,
+            employee.dates.join(", ") || "-"
+          ])
+        ];
+
+        const worksheet = XLSX.utils.aoa_to_sheet(data);
+        const workbook = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(
+          workbook,
+          worksheet,
+          "สรุปขาดงาน"
+        );
+
+        XLSX.writeFile(
+          workbook,
+          "Attendance_Absence_Summary.xlsx"
+        );
+
+      } catch (error) {
+        console.error("ส่งออกสรุปขาดงานผิดพลาด:", error);
+        alert("ส่งออกไม่สำเร็จ: " + error.message);
+      }
+    });
+  }
+
 
   function renderTables() {
     renderAlertTable();
