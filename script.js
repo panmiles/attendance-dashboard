@@ -7,6 +7,8 @@
   let excelReady = false;
   let currentPage = 1;
   let pageSize = 20;
+  let absenceCurrentPage = 1;
+  const absencePageSize = 20;
   let alertCurrentPage = 1;
   let alertPageSize = 20;
   let recordSort = "dateDesc";
@@ -1541,90 +1543,108 @@ if (tableWrapper) {
       .sort((a, b) => b.count - a.count);
   }
 
-  function renderAbsenceSummary() {
-    const tbody = $("absenceSummaryTable");
-    const total = $("absenceEmployeeCount");
+  
+function renderAbsenceSummary() {
+  const tbody = $("absenceSummaryTable");
+  const total = $("absenceEmployeeCount");
+  const pagination = $("absencePagination");
 
-    if (!tbody) return;
+  if (!tbody) return;
 
-    const summary = getAbsenceSummary();
+  const summary = getAbsenceSummary();
+  const totalEmployees = summary.length;
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalEmployees / absencePageSize)
+  );
 
-    if (total) {
-      total.textContent = summary.length;
-    }
+  if (absenceCurrentPage > totalPages) {
+    absenceCurrentPage = totalPages;
+  }
 
-    if (!summary.length) {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="4">ไม่พบข้อมูลพนักงาน</td>
-        </tr>
-      `;
-      return;
-    }
+  if (absenceCurrentPage < 1) {
+    absenceCurrentPage = 1;
+  }
 
-    tbody.innerHTML = summary.map(employee => `
+  if (total) {
+    total.textContent = totalEmployees;
+  }
+
+  if (!totalEmployees) {
+    tbody.innerHTML = `
       <tr>
-        <td>${escapeHTML(employee.code)}</td>
-        <td>${escapeHTML(employee.name)}</td>
-        <td>${employee.count} วัน</td>
-        <td>${escapeHTML(employee.dates.join(", ") || "-")}</td>
+        <td colspan="4">ไม่พบข้อมูลพนักงาน</td>
       </tr>
-    `).join("");
+    `;
+    if (pagination) pagination.innerHTML = "";
+    return;
   }
 
-  function setupAbsenceSummaryExport() {
-    const button = $("exportAbsenceSummaryBtn");
+  const startIndex =
+    (absenceCurrentPage - 1) * absencePageSize;
 
-    if (!button || button.dataset.absenceReady) return;
+  const pageData = summary.slice(
+    startIndex,
+    startIndex + absencePageSize
+  );
 
-    button.dataset.absenceReady = "true";
+  tbody.innerHTML = pageData.map(employee => `
+    <tr>
+      <td>${escapeHTML(employee.code)}</td>
+      <td>${escapeHTML(employee.name)}</td>
+      <td>${employee.count} วัน</td>
+      <td>${escapeHTML(employee.dates.join(", ") || "-")}</td>
+    </tr>
+  `).join("");
 
-    button.addEventListener("click", async function () {
-      try {
-        if (!allRecords.length) {
-          alert("กรุณานำเข้าไฟล์ Excel ก่อน");
-          return;
+  if (pagination) {
+    pagination.innerHTML = `
+      <div class="absence-pagination-controls">
+        <button type="button"
+          id="absencePrevPage"
+          ${absenceCurrentPage === 1 ? "disabled" : ""}>
+          ← ก่อนหน้า
+        </button>
+
+        <span>
+          หน้า ${absenceCurrentPage} / ${totalPages}
+          (แสดง ${startIndex + 1}–${Math.min(
+            startIndex + absencePageSize,
+            totalEmployees
+          )} จาก ${totalEmployees} คน)
+        </span>
+
+        <button type="button"
+          id="absenceNextPage"
+          ${absenceCurrentPage === totalPages ? "disabled" : ""}>
+          หน้าถัดไป →
+        </button>
+      </div>
+    `;
+
+    const prev = $("absencePrevPage");
+    const next = $("absenceNextPage");
+
+    if (prev) {
+      prev.addEventListener("click", function () {
+        if (absenceCurrentPage > 1) {
+          absenceCurrentPage--;
+          renderAbsenceSummary();
         }
+      });
+    }
 
-        await loadExcelLibrary();
-
-        const summary = getAbsenceSummary();
-
-        const data = [
-          [
-            "รหัสพนักงาน",
-            "ชื่อ-นามสกุล",
-            "จำนวนวันที่ขาดงาน",
-            "วันที่ขาดงาน"
-          ],
-          ...summary.map(employee => [
-            employee.code,
-            employee.name,
-            employee.count,
-            employee.dates.join(", ") || "-"
-          ])
-        ];
-
-        const worksheet = XLSX.utils.aoa_to_sheet(data);
-        const workbook = XLSX.utils.book_new();
-
-        XLSX.utils.book_append_sheet(
-          workbook,
-          worksheet,
-          "สรุปขาดงาน"
-        );
-
-        XLSX.writeFile(
-          workbook,
-          "Attendance_Absence_Summary.xlsx"
-        );
-
-      } catch (error) {
-        console.error("ส่งออกสรุปขาดงานผิดพลาด:", error);
-        alert("ส่งออกไม่สำเร็จ: " + error.message);
-      }
-    });
+    if (next) {
+      next.addEventListener("click", function () {
+        if (absenceCurrentPage < totalPages) {
+          absenceCurrentPage++;
+          renderAbsenceSummary();
+        }
+      });
+    }
   }
+}
+
 
 
   function renderTables() {
