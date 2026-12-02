@@ -85,7 +85,9 @@ function init() {
     setupFilters();
     setupExport();
     setupRecordsExport();
+    setupAbsenceSummaryExport();
     renderDashboard();
+    renderAbsenceSummary();
     renderTables();
     loadExcelLibrary();
   }
