@@ -30,22 +30,21 @@ window.checkAttendanceData = function () {
 };
 
 window.checkRequestAlerts = function () {
-  console.table(
-    allRecords
-      .filter(r => r.requestAlert)
-      .map(r => ({
-        code: r.code,
-        name: r.name,
-        date: r.date,
-        requestAlert: r.requestAlert,
-        editStatus: r.editStatus,
-        leaveStatus: r.leaveStatus
-      }))
-  );
+  console.log("จำนวนข้อมูลทั้งหมด:", allRecords.length);
 
-  console.log(
-    "จำนวนรายการแจ้งเตือน:",
-    allRecords.filter(r => r.requestAlert).length
+  console.log("หัวข้อข้อมูลที่ระบบอ่านได้:");
+  console.log(Object.keys(allRecords[0] || {}));
+
+  console.table(
+    allRecords.slice(0, 30).map(r => ({
+      code: r.code,
+      name: r.name,
+      date: r.date,
+      status: r.status,
+      requestAlert: r.requestAlert,
+      editStatus: r.editStatus,
+      leaveStatus: r.leaveStatus
+    }))
   );
 };
   
