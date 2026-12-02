@@ -236,6 +236,39 @@
     <section class="panel">
       <div class="section-heading">
         <div>
+          
+<section class="panel" id="absenceSummaryPanel">
+  <div class="section-heading">
+    <div>
+      <h2>สรุปขาดงานรายบุคคล</h2>
+      <p>สรุปจำนวนวันขาดงานของพนักงานทุกคนจากไฟล์ Excel</p>
+      <p>พนักงานทั้งหมด <strong id="absenceEmployeeCount">0</strong> คน</p>
+    </div>
+
+    <button type="button" class="btn-export" id="exportAbsenceSummaryBtn">
+      ↓ ส่งออกสรุป Excel
+    </button>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>รหัสพนักงาน</th>
+          <th>ชื่อ-นามสกุล</th>
+          <th>จำนวนวันที่ขาดงาน</th>
+          <th>วันที่ขาดงาน</th>
+        </tr>
+      </thead>
+      <tbody id="absenceSummaryTable">
+        <tr>
+          <td colspan="4">กรุณานำเข้าไฟล์ Excel ก่อน</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
           <h2>ข้อมูลพนักงานทั้งหมด</h2>
           <p>ตรวจสอบและค้นหารายการบันทึกเวลา</p>
         </div>
