@@ -866,6 +866,7 @@ console.log(
   ).filter(Boolean))]
 );
   renderDashboard();
+  renderAbsenceSummary();
   renderTables();
   await sendAttendanceAlerts();
 }
