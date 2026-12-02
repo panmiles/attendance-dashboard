@@ -550,21 +550,42 @@ function renderRequestAlertTable() {
 }
 
 
+
 // ประเมินสถานะการทำงาน
 function getStatus(record) {
   const inExists = hasTime(record.scanIn);
   const outExists = hasTime(record.scanOut);
-  const dayType = String(record.dayType ?? "").trim().toUpperCase();
-  const editStatus = String(record.editStatus ?? "").trim().toUpperCase();
+
+  const dayType = String(record.dayType ?? "")
+    .trim()
+    .toUpperCase();
+
+  const editStatus = String(record.editStatus ?? "")
+    .trim()
+    .toUpperCase();
+
+  const leaveStatus = String(record.leaveStatus ?? "")
+    .trim()
+    .toUpperCase();
+
+  // รออนุมัติลา
+  if (leaveStatus.includes("LV รอ")) {
+    return "leavePending";
+  }
+
+  // ลาอนุมัติแล้ว
+  if (leaveStatus.includes("LV อนุมัติ")) {
+    return "leaveApproved";
+  }
+
+  // รออนุมัติแก้ไขเวลา
+  if (editStatus.includes("TIME รอ")) {
+    return "timePending";
+  }
 
   // มีเวลาเข้าและออกครบ
   if (inExists && outExists) {
     return "normal";
-  }
-
-  // อยู่ระหว่างรออนุมัติแก้ไขเวลา
-  if (editStatus.includes("TIME รอ")) {
-    return "timePending";
   }
 
   // วันหยุด
@@ -574,23 +595,20 @@ function getStatus(record) {
     return "noOut";
   }
 
-  // วันลา
+  // วันลา แต่ยังไม่มีสถานะอนุมัติ
   if (dayType === "L") {
-    if (!inExists && !outExists) {
-      return isApproved(record.leaveStatus) ? "leaveApproved" : "leaveCheck";
-    }
-
-    if (!inExists) return "noIn";
-    return "noOut";
+    return "leaveCheck";
   }
 
   // วันทำงานปกติ
   if (!inExists && !outExists) return "absent";
-  if (!inExists) return "noIn";
-  if (!outExists) return "noOut";
+
+  // มีเวลาเข้าอย่างเดียวหรือออกอย่างเดียว
+  if (!inExists || !outExists) return "absent";
 
   return "normal";
 }
+
 
 
  
@@ -599,6 +617,8 @@ const statusInfo = {
     label: "ปกติ",
     color: "green"
   },
+  timePending: { label: "รออนุมัติแก้ไขเวลา", color: "yellow" },
+  leavePending: { label: "รออนุมัติลา", color: "yellow" },
   absent: {
     label: "ขาดงาน",
     color: "red"
@@ -648,14 +668,31 @@ async function sendAttendanceAlerts() {
   const allowedStatuses = ["absent", "noIn", "noOut"];
 
   const alertRecords = allRecords
-    .filter(record => allowedStatuses.includes(record.status))
-    .map(record => ({
-      code: String(record.code || "").trim(),
-      name: String(record.name || "").trim(),
-      date: record.date,
-      status: String(record.status || "").trim()
-    }))
-    .filter(record => record.code && record.date);
+  .filter(record => {
+    const editStatus = String(record.editStatus || "")
+      .trim().toUpperCase();
+
+    const leaveStatus = String(record.leaveStatus || "")
+      .trim().toUpperCase();
+
+    const isPendingEdit = editStatus.includes("TIME รอ");
+    const isPendingLeave = leaveStatus.includes("LV รอ");
+    const isApprovedLeave = leaveStatus.includes("LV อนุมัติ");
+
+    return (
+      allowedStatuses.includes(record.status) &&
+      !isPendingEdit &&
+      !isPendingLeave &&
+      !isApprovedLeave
+    );
+  })
+  .map(record => ({
+    code: String(record.code || "").trim(),
+    name: String(record.name || "").trim(),
+    date: record.date,
+    status: String(record.status || "").trim()
+  }))
+  .filter(record => record.code && record.date);
 
   if (!alertRecords.length) {
     alert("ไม่พบรายการแจ้งเตือน");
