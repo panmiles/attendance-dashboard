@@ -875,3 +875,74 @@ tr.leave-check-row:hover {
 .send-alert-btn:active {
   transform: scale(0.98);
 }
+
+/* =================================
+   ปุ่มเปลี่ยนหน้าสรุปขาดงาน
+================================= */
+
+.absence-pagination-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 20px 12px;
+  margin-top: 12px;
+}
+
+.absence-pagination-controls button {
+  border: 1px solid #dbe3ef;
+  background: #ffffff;
+  color: #334155;
+  padding: 10px 20px;
+  min-width: 115px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.absence-pagination-controls button:hover:not(:disabled) {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.2);
+}
+
+.absence-pagination-controls button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.absence-pagination-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.absence-pagination-controls span {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* รองรับโทรศัพท์ */
+@media (max-width: 600px) {
+  .absence-pagination-controls {
+    gap: 8px;
+  }
+
+  .absence-pagination-controls button {
+    min-width: 95px;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .absence-pagination-controls span {
+    width: 100%;
+    order: -1;
+  }
+}
