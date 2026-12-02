@@ -207,56 +207,78 @@ function setupAbsenceSummaryExport() {
   });
 }
 
-  // โหลดไลบรารีสำหรับอ่าน Excel
  
+// โหลดไลบรารีสำหรับอ่าน Excel พร้อมแหล่งสำรอง
 function loadExcelLibrary() {
   if (window.XLSX) {
     excelReady = true;
     return Promise.resolve();
   }
 
-  return new Promise((resolve, reject) => {
-    let script = document.getElementById("xlsxLibrary");
+  // ป้องกันการโหลดซ้ำพร้อมกัน
+  if (window.xlsxLoadingPromise) {
+    return window.xlsxLoadingPromise;
+  }
 
-    if (script && script.dataset.loading === "true") {
-      script.addEventListener("load", () => {
+  const sources = [
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+    "https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"
+  ];
+
+  window.xlsxLoadingPromise = (async function () {
+    for (const src of sources) {
+      try {
+        await new Promise((resolve, reject) => {
+          const oldScript = document.getElementById("xlsxLibrary");
+
+          if (oldScript) oldScript.remove();
+
+          const script = document.createElement("script");
+          script.id = "xlsxLibrary";
+          script.src = src;
+          script.async = true;
+
+          const timeout = setTimeout(() => {
+            script.remove();
+            reject(new Error("หมดเวลาโหลด Excel"));
+          }, 15000);
+
+          script.onload = () => {
+            clearTimeout(timeout);
+
+            if (window.XLSX) {
+              resolve();
+            } else {
+              reject(new Error("ไม่พบระบบ XLSX"));
+            }
+          };
+
+          script.onerror = () => {
+            clearTimeout(timeout);
+            script.remove();
+            reject(new Error("โหลดจากแหล่งนี้ไม่สำเร็จ"));
+          };
+
+          document.head.appendChild(script);
+        });
+
         excelReady = true;
-        resolve();
-      }, { once: true });
-
-      script.addEventListener("error", () => {
-        reject(new Error("โหลดระบบอ่าน Excel ไม่สำเร็จ"));
-      }, { once: true });
-
-      return;
-    }
-
-    if (!script) {
-      script = document.createElement("script");
-      script.id = "xlsxLibrary";
-      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-    }
-
-    script.addEventListener("load", () => {
-      if (window.XLSX) {
-        excelReady = true;
-        resolve();
-      } else {
-        reject(new Error("ไม่พบระบบ XLSX หลังโหลด"));
+        return;
+      } catch (error) {
+        console.warn("โหลด Excel ไม่สำเร็จ:", src, error.message);
       }
-    }, { once: true });
-
-    script.addEventListener("error", () => {
-      reject(new Error("โหลดระบบอ่าน Excel ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต"));
-    }, { once: true });
-
-    script.dataset.loading = "true";
-
-    if (!script.isConnected) {
-      document.head.appendChild(script);
     }
+
+    throw new Error(
+      "โหลดระบบอ่าน Excel ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ต"
+    );
+  })();
+
+  return window.xlsxLoadingPromise.finally(() => {
+    window.xlsxLoadingPromise = null;
   });
 }
+
 
 
   // แปลงข้อความหัวตารางให้ค้นหาได้ง่าย
