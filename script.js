@@ -1647,7 +1647,7 @@ function renderAbsenceSummary() {
       <td>${escapeHTML(employee.code)}</td>
       <td>${escapeHTML(employee.name)}</td>
       <td>${employee.count} วัน</td>
-      <td>${escapeHTML(employee.dates.join(", ") || "-")}</td>
+      <td>${escapeHTML(employee.dates.map(date => Number(date.split("/")[0])).join(", ") || "-")}</td>
     </tr>
   `).join("");
 
