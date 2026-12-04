@@ -1337,14 +1337,48 @@ function drawAttendanceBarChart(normal, absent, noIn, noOut) {
 }
 
 
-  // นับจำนวนแต่ละสถานะ
-  
+ 
+// นับจำนวนแต่ละสถานะ
 function renderDashboard() {
   const total = allRecords.length;
-  const normal = allRecords.filter((r) => r.status === "normal").length;
-  const absent = allRecords.filter((r) => r.status === "absent").length;
-  const noIn = allRecords.filter((r) => r.status === "noIn").length;
-  const noOut = allRecords.filter((r) => r.status === "noOut").length;
+
+  const normal = allRecords.filter(
+    r => r.status === "normal"
+  ).length;
+
+  const absenceStatuses = [
+    "absent",
+    "absent2h",
+    "absent3h",
+    "absent4h",
+    "absent5h",
+    "absent6h",
+    "absent7h"
+  ];
+
+  const absent = allRecords.filter(r => {
+    const statuses = [
+      r.status,
+      ...(Array.isArray(r.extraStatuses)
+        ? r.extraStatuses
+        : [])
+    ];
+
+    return statuses.some(status =>
+      absenceStatuses.includes(status)
+    );
+  }).length;
+
+  const noIn = allRecords.filter(r =>
+    r.status === "noIn" ||
+    (r.extraStatuses || []).includes("noIn")
+  ).length;
+
+  const noOut = allRecords.filter(r =>
+    r.status === "noOut" ||
+    (r.extraStatuses || []).includes("noOut")
+  ).length;
+
   const missing = noIn + noOut;
 
   if ($("totalCount")) $("totalCount").textContent = total;
@@ -1359,62 +1393,6 @@ function renderDashboard() {
   // วาดกราฟจากข้อมูลจริง
   drawAttendancePieChart(normal, absent, noIn, noOut);
   drawAttendanceBarChart(normal, absent, noIn, noOut);
-}
-
-  
-function sortAttendanceRecords(records, sortMode) {
-  const sorted = [...records];
-
-  function getDateValue(value) {
-    if (!value) return 0;
-
-    const text = String(value).trim();
-    const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-
-    if (match) {
-      let year = Number(match[3]);
-      if (year > 2400) year -= 543;
-
-      return new Date(
-        year,
-        Number(match[2]) - 1,
-        Number(match[1])
-      ).getTime();
-    }
-
-    const time = Date.parse(text);
-    return Number.isNaN(time) ? 0 : time;
-  }
-
-  sorted.sort((a, b) => {
-    switch (sortMode) {
-      case "dateAsc":
-        return getDateValue(a.date) - getDateValue(b.date);
-
-      case "dateDesc":
-        return getDateValue(b.date) - getDateValue(a.date);
-
-      case "codeAsc":
-        return String(a.code).localeCompare(String(b.code), "th", {
-          numeric: true
-        });
-
-      case "nameAsc":
-        return String(a.name).localeCompare(String(b.name), "th");
-
-      case "statusAsc":
-        return String(statusInfo[a.status]?.label || a.status)
-          .localeCompare(
-            String(statusInfo[b.status]?.label || b.status),
-            "th"
-          );
-
-      default:
-        return 0;
-    }
-  });
-
-  return sorted;
 }
 
 
