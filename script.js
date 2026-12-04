@@ -1761,7 +1761,48 @@ function getAbsenceSummary() {
         dates: new Map()
       });
     }
-    
+
+    const employee = employees.get(code);
+
+    if (!employee.name && record.name) {
+      employee.name = String(record.name).trim();
+    }
+
+    const statuses = [
+      record.status,
+      ...(Array.isArray(record.extraStatuses)
+        ? record.extraStatuses
+        : [])
+    ];
+
+    const hasAbsence = statuses.some(status =>
+      absenceStatuses.includes(
+        String(status || "").trim().toLowerCase()
+      )
+    );
+
+    if (hasAbsence && record.date) {
+      const date = String(record.date).trim();
+      const timestamp = getAbsenceDateValue(date);
+      const key = timestamp ? String(timestamp) : date;
+
+      if (!employee.dates.has(key)) {
+        employee.dates.set(key, date);
+      }
+    }
+  });
+
+  return Array.from(employees.values())
+    .map(employee => ({
+      code: employee.code,
+      name: employee.name || "-",
+      count: employee.dates.size,
+      dates: Array.from(employee.dates.values())
+    }))
+    .filter(employee => employee.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
 function renderAbsenceSummary() {
   const tbody = $("absenceSummaryTable");
   const total = $("absenceEmployeeCount");
@@ -1867,50 +1908,6 @@ function renderAbsenceSummary() {
     }
   }
 }
-
-
-    const employee = employees.get(code);
-
-    if (!employee.name && record.name) {
-      employee.name = String(record.name).trim();
-    }
-
-    const statuses = [
-      record.status,
-      ...(Array.isArray(record.extraStatuses)
-        ? record.extraStatuses
-        : [])
-    ];
-
-    const hasAbsence = statuses.some(status =>
-      absenceStatuses.includes(
-        String(status || "").trim().toLowerCase()
-      )
-    );
-
-    if (hasAbsence && record.date) {
-      const date = String(record.date).trim();
-      const timestamp = getAbsenceDateValue(date);
-      const key = timestamp ? String(timestamp) : date;
-
-      if (!employee.dates.has(key)) {
-        employee.dates.set(key, date);
-      }
-    }
-  });
-
-  return Array.from(employees.values())
-    .map(employee => ({
-      code: employee.code,
-      name: employee.name || "-",
-      count: employee.dates.size,
-      dates: Array.from(employee.dates.values())
-    }))
-    .filter(employee => employee.count > 0)
-    .sort((a, b) => b.count - a.count);
-}
-
-
 
 
   function renderTables() {
