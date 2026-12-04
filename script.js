@@ -1419,6 +1419,7 @@ function sortAttendanceRecords(records, sortMode) {
 
 
 
+
 function renderAlertTable() {
   const tbody = getTableBody("alertTable");
   if (!tbody) return;
@@ -1443,9 +1444,30 @@ function renderAlertTable() {
     padding: 16px 0;
   `;
 
-  const alerts = allRecords.filter((r) =>
-    ["absent", "noIn", "noOut"].includes(r.status)
-  );
+  const allowedStatuses = [
+    "absent",
+    "absent2h",
+    "absent3h",
+    "absent4h",
+    "absent5h",
+    "absent6h",
+    "absent7h",
+    "noIn",
+    "noOut"
+  ];
+
+  const alerts = allRecords.filter(r => {
+    const statuses = [
+      r.status,
+      ...(Array.isArray(r.extraStatuses)
+        ? r.extraStatuses
+        : [])
+    ];
+
+    return statuses.some(status =>
+      allowedStatuses.includes(status)
+    );
+  });
 
   if (!alerts.length) {
     tbody.innerHTML = `
@@ -1476,16 +1498,25 @@ function renderAlertTable() {
 
   const pageAlerts = sortedAlerts.slice(startIndex, endIndex);
 
-  tbody.innerHTML = pageAlerts.map((r) => `
-    <tr>
-      <td>${escapeHTML(r.code)}</td>
-      <td>${escapeHTML(r.name)}</td>
-      <td>${escapeHTML(r.date || "-")}</td>
-      <td>${escapeHTML(r.scanIn || "-")}</td>
-      <td>${escapeHTML(r.scanOut || "-")}</td>
-      <td>${statusBadge(r.status)}</td>
-    </tr>
-  `).join("");
+  tbody.innerHTML = pageAlerts.map(r => {
+    const statuses = [
+      r.status,
+      ...(Array.isArray(r.extraStatuses)
+        ? r.extraStatuses
+        : [])
+    ];
+
+    return `
+      <tr>
+        <td>${escapeHTML(r.code)}</td>
+        <td>${escapeHTML(r.name)}</td>
+        <td>${escapeHTML(r.date || "-")}</td>
+        <td>${escapeHTML(r.scanIn || "-")}</td>
+        <td>${escapeHTML(r.scanOut || "-")}</td>
+        <td>${statusBadge(statuses)}</td>
+      </tr>
+    `;
+  }).join("");
 
   pagination.innerHTML = `
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1554,6 +1585,7 @@ function renderAlertTable() {
     }
   });
 }
+
 
 
 
