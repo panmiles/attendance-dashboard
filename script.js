@@ -710,6 +710,7 @@ function statusBadge(status) {
 
 
 
+
 async function sendAttendanceAlerts() {
   const adminPassword = document
     .getElementById("adminPassword")?.value.trim();
@@ -720,49 +721,95 @@ async function sendAttendanceAlerts() {
     return;
   }
 
-  const allowedStatuses = ["absent", "noIn", "noOut"];
+  const allowedStatuses = [
+    "absent",
+    "absent2h",
+    "absent3h",
+    "absent4h",
+    "absent5h",
+    "absent6h",
+    "absent7h",
+    "noIn",
+    "noOut"
+  ];
+
+  const statusLabels = {
+    absent: "ขาดงาน",
+    absent2h: "ขาดงาน 2 ชม.",
+    absent3h: "ขาดงาน 3 ชม.",
+    absent4h: "ขาดงาน 4 ชม.",
+    absent5h: "ขาดงาน 5 ชม.",
+    absent6h: "ขาดงาน 6 ชม.",
+    absent7h: "ขาดงาน 7 ชม.",
+    noIn: "ไม่มีเวลาสแกนเข้า",
+    noOut: "ไม่มีเวลาสแกนออก"
+  };
 
   const alertRecords = allRecords
-  .filter(record => {
-    const editStatus = String(record.editStatus || "")
-      .trim().toUpperCase();
+    .filter(record => {
+      const editStatus = String(record.editStatus || "")
+        .trim().toUpperCase();
 
-    const leaveStatus = String(record.leaveStatus || "")
-      .trim().toUpperCase();
+      const leaveStatus = String(record.leaveStatus || "")
+        .trim().toUpperCase();
 
-    const isPendingEdit = editStatus.includes("TIME รอ");
-    const isPendingLeave = leaveStatus.includes("LV รอ");
-    const isApprovedLeave = leaveStatus.includes("LV อนุมัติ");
+      const statuses = [
+        record.status,
+        ...(Array.isArray(record.extraStatuses)
+          ? record.extraStatuses
+          : [])
+      ];
 
-    return (
-      allowedStatuses.includes(record.status) &&
-      !isPendingEdit &&
-      !isPendingLeave &&
-      !isApprovedLeave
+      const hasAlertStatus = statuses.some(status =>
+        allowedStatuses.includes(status)
+      );
+
+      return (
+        hasAlertStatus &&
+        !editStatus.includes("TIME รอ") &&
+        !leaveStatus.includes("LV รอ") &&
+        !leaveStatus.includes("LV อนุมัติ")
+      );
+    })
+    .map(record => {
+      const statuses = [
+        ...new Set([
+          record.status,
+          ...(Array.isArray(record.extraStatuses)
+            ? record.extraStatuses
+            : [])
+        ].filter(status => allowedStatuses.includes(status)))
+      ];
+
+      return {
+        code: String(record.code || "").trim(),
+        name: String(record.name || "").trim(),
+        date: record.date,
+        status: statuses[0],
+        extraStatuses: statuses.slice(1)
+      };
+    })
+    .filter(record =>
+      record.code && record.date && record.status
     );
-  })
-  .map(record => ({
-    code: String(record.code || "").trim(),
-    name: String(record.name || "").trim(),
-    date: record.date,
-    status: String(record.status || "").trim()
-  }))
-  .filter(record => record.code && record.date);
 
   if (!alertRecords.length) {
     alert("ไม่พบรายการแจ้งเตือน");
     return;
   }
 
-  const statusLabels = {
-    absent: "ขาดงาน",
-    noIn: "ไม่มีเวลาสแกนเข้า",
-    noOut: "ไม่มีเวลาสแกนออก"
-  };
+  const details = alertRecords.slice(0, 30).map(record => {
+    const statuses = [
+      record.status,
+      ...record.extraStatuses
+    ];
 
-  const details = alertRecords.slice(0, 30).map(record =>
-    `${record.code} | ${record.name || "-"} | ${record.date} | ${statusLabels[record.status]}`
-  );
+    const labels = statuses
+      .map(status => statusLabels[status])
+      .join(" + ");
+
+    return `${record.code} | ${record.name || "-"} | ${record.date} | ${labels}`;
+  });
 
   if (alertRecords.length > 30) {
     details.push(`และอีก ${alertRecords.length - 30} รายการ`);
@@ -815,6 +862,7 @@ async function sendAttendanceAlerts() {
     );
   }
 }
+
 
 
 
