@@ -976,7 +976,9 @@ const inExists = hasTime(record.scanIn);
 const outExists = hasTime(record.scanOut);
 
 if (inExists && !outExists) {
-  record.extraStatuses.push("noOut");
+  if (record.status !== "noOut") {
+    record.extraStatuses.push("noOut");
+  }
 }
 
 console.log("ตรวจสอบข้อมูลพนักงาน:", {
