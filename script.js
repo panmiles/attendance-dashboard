@@ -1736,152 +1736,73 @@ if (tableWrapper) {
     return Date.parse(text) || 0;
   }
 
-  function getAbsenceSummary() {
-    const employees = new Map();
-
-    allRecords.forEach(record => {
-      const code = String(record.code || "").trim();
-      if (!code) return;
-
-      if (!employees.has(code)) {
-        employees.set(code, {
-          code: code,
-          name: String(record.name || "").trim(),
-          dates: new Map()
-        });
-      }
-
-      const employee = employees.get(code);
-
-      if (!employee.name && record.name) {
-        employee.name = String(record.name).trim();
-      }
-
-      if (
-        String(record.status).trim().toLowerCase() === "absent" &&
-        record.date
-      ) {
-        const date = String(record.date).trim();
-        const timestamp = getAbsenceDateValue(date);
-        const key = timestamp ? String(timestamp) : date;
-
-        if (!employee.dates.has(key)) {
-          employee.dates.set(key, date);
-        }
-      }
-    });
-
-    return Array.from(employees.values())
-      .map(employee => ({
-        code: employee.code,
-        name: employee.name || "-",
-        count: employee.dates.size,
-        dates: Array.from(employee.dates.values())
-      }))
-      .sort((a, b) => b.count - a.count);
-  }
-
   
-function renderAbsenceSummary() {
-  const tbody = $("absenceSummaryTable");
-  const total = $("absenceEmployeeCount");
-  const pagination = $("absencePagination");
+function getAbsenceSummary() {
+  const employees = new Map();
 
-  if (!tbody) return;
+  const absenceStatuses = [
+    "absent",
+    "absent2h",
+    "absent3h",
+    "absent4h",
+    "absent5h",
+    "absent6h",
+    "absent7h"
+  ];
 
-  const summary = getAbsenceSummary();
-  const totalEmployees = summary.length;
-  const totalPages = Math.max(
-    1,
-    Math.ceil(totalEmployees / absencePageSize)
-  );
+  allRecords.forEach(record => {
+    const code = String(record.code || "").trim();
+    if (!code) return;
 
-  if (absenceCurrentPage > totalPages) {
-    absenceCurrentPage = totalPages;
-  }
-
-  if (absenceCurrentPage < 1) {
-    absenceCurrentPage = 1;
-  }
-
-  if (total) {
-    total.textContent = totalEmployees;
-  }
-
-  if (!totalEmployees) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="4">ไม่พบข้อมูลพนักงาน</td>
-      </tr>
-    `;
-    if (pagination) pagination.innerHTML = "";
-    return;
-  }
-
-  const startIndex =
-    (absenceCurrentPage - 1) * absencePageSize;
-
-  const pageData = summary.slice(
-    startIndex,
-    startIndex + absencePageSize
-  );
-
-  tbody.innerHTML = pageData.map(employee => `
-    <tr>
-      <td>${escapeHTML(employee.code)}</td>
-      <td>${escapeHTML(employee.name)}</td>
-      <td>${employee.count} วัน</td>
-      <td>${escapeHTML(employee.dates.map(date => Number(date.split("/")[0])).join(", ") || "-")}</td>
-    </tr>
-  `).join("");
-
-  if (pagination) {
-    pagination.innerHTML = `
-      <div class="absence-pagination-controls">
-        <button type="button"
-          id="absencePrevPage"
-          ${absenceCurrentPage === 1 ? "disabled" : ""}>
-          ← ก่อนหน้า
-        </button>
-
-        <span>
-          หน้า ${absenceCurrentPage} / ${totalPages}
-          (แสดง ${startIndex + 1}–${Math.min(
-            startIndex + absencePageSize,
-            totalEmployees
-          )} จาก ${totalEmployees} คน)
-        </span>
-
-        <button type="button"
-          id="absenceNextPage"
-          ${absenceCurrentPage === totalPages ? "disabled" : ""}>
-          หน้าถัดไป →
-        </button>
-      </div>
-    `;
-
-    const prev = $("absencePrevPage");
-    const next = $("absenceNextPage");
-
-    if (prev) {
-      prev.addEventListener("click", function () {
-        if (absenceCurrentPage > 1) {
-          absenceCurrentPage--;
-          renderAbsenceSummary();
-        }
+    if (!employees.has(code)) {
+      employees.set(code, {
+        code: code,
+        name: String(record.name || "").trim(),
+        dates: new Map()
       });
     }
 
-    if (next) {
-      next.addEventListener("click", function () {
-        if (absenceCurrentPage < totalPages) {
-          absenceCurrentPage++;
-          renderAbsenceSummary();
-        }
-      });
+    const employee = employees.get(code);
+
+    if (!employee.name && record.name) {
+      employee.name = String(record.name).trim();
     }
-  }
+
+    const statuses = [
+      record.status,
+      ...(Array.isArray(record.extraStatuses)
+        ? record.extraStatuses
+        : [])
+    ];
+
+    const hasAbsence = statuses.some(status =>
+      absenceStatuses.includes(
+        String(status || "").trim().toLowerCase()
+      )
+    );
+
+    if (hasAbsence && record.date) {
+      const date = String(record.date).trim();
+      const timestamp = getAbsenceDateValue(date);
+      const key = timestamp ? String(timestamp) : date;
+
+      if (!employee.dates.has(key)) {
+        employee.dates.set(key, date);
+      }
+    }
+  });
+
+  return Array.from(employees.values())
+    .map(employee => ({
+      code: employee.code,
+      name: employee.name || "-",
+      count: employee.dates.size,
+      dates: Array.from(employee.dates.values())
+    }))
+    .filter(employee => employee.count > 0)
+    .sort((a, b) => b.count - a.count);
 }
+
 
 
 
