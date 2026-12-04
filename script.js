@@ -692,9 +692,14 @@ const statusInfo = {
     color: "yellow"
   }
 };
+  
 function statusBadge(status) {
-  // รองรับทั้งสถานะเดียวและหลายสถานะ
-  const statuses = Array.isArray(status) ? status : [status];
+  // รองรับสถานะเดียวและหลายสถานะ พร้อมตัดค่าซ้ำ
+  const statuses = [
+    ...new Set(
+      (Array.isArray(status) ? status : [status]).filter(Boolean)
+    )
+  ];
 
   return statuses.map(item => {
     const info = statusInfo[item] || statusInfo.normal;
@@ -702,7 +707,6 @@ function statusBadge(status) {
     return `<span class="status-badge ${info.color}">${info.label}</span>`;
   }).join(" ");
 }
-
 
 
 
