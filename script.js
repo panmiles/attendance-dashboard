@@ -1909,6 +1909,62 @@ function renderAbsenceSummary() {
   }
 }
 
+  function sortAttendanceRecords(records, sortType) {
+  const sorted = [...records];
+
+  switch (sortType) {
+    case "dateAsc":
+      return sorted.sort((a, b) =>
+        getAttendanceDateValue(a.date) -
+        getAttendanceDateValue(b.date)
+      );
+
+    case "dateDesc":
+      return sorted.sort((a, b) =>
+        getAttendanceDateValue(b.date) -
+        getAttendanceDateValue(a.date)
+      );
+
+    case "codeAsc":
+      return sorted.sort((a, b) =>
+        String(a.code || "").localeCompare(
+          String(b.code || ""),
+          "th"
+        )
+      );
+
+    case "nameAsc":
+      return sorted.sort((a, b) =>
+        String(a.name || "").localeCompare(
+          String(b.name || ""),
+          "th"
+        )
+      );
+
+    case "statusAsc":
+      return sorted.sort((a, b) =>
+        String(a.status || "").localeCompare(
+          String(b.status || ""),
+          "th"
+        )
+      );
+
+    default:
+      return sorted;
+  }
+}
+
+function getAttendanceDateValue(date) {
+  if (typeof parseThaiDate === "function") {
+    const parsed = parseThaiDate(date);
+    if (parsed instanceof Date && !isNaN(parsed.getTime())) {
+      return parsed.getTime();
+    }
+  }
+
+  const timestamp = new Date(date).getTime();
+  return isNaN(timestamp) ? 0 : timestamp;
+}
 
   function renderTables() {
     renderAlertTable();
