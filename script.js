@@ -608,10 +608,11 @@ function getStatus(record) {
 
     if (match) {
       const hour = Number(match[1]);
+      const minute = Number(match[2]);
 
-      if (hour === 7) return "late";
-      if (hour >= 8 && hour <= 11) return `absent${hour - 6}h`;
-      if (hour >= 13 && hour <= 14) return `absent${hour - 7}h`;
+     if (hour === 7 && minute >= 1) return "late";
+if (hour >= 8 && hour <= 11) return `absent${hour - 6}h`;
+if (hour >= 13 && hour <= 14) return `absent${hour - 7}h`;
     }
 
     // มีเวลาเข้าและออกครบ
