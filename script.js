@@ -583,16 +583,11 @@ function getStatus(record) {
     return "timePending";
   }
 
-  // มีเวลาเข้าและออกครบ
-  if (inExists && outExists) {
-    return "normal";
-  }
-
   // วันหยุด
   if (dayType === "H") {
     if (!inExists && !outExists) return "holiday";
     if (!inExists) return "noIn";
-    return "noOut";
+    if (!outExists) return "noOut";
   }
 
   // วันลา แต่ยังไม่มีสถานะอนุมัติ
@@ -601,17 +596,32 @@ function getStatus(record) {
   }
 
   // ไม่มีเวลาเข้าและออก
-if (!inExists && !outExists) return "absent";
+  if (!inExists && !outExists) return "absent";
 
-// ไม่มีเวลาเข้า แต่มีเวลาออก
-if (!inExists && outExists) return "noIn";
+  // ไม่มีเวลาเข้า แต่มีเวลาออก
+  if (!inExists && outExists) return "noIn";
 
-// มีเวลาเข้า แต่ไม่มีเวลาออก
-if (inExists && !outExists) return "noOut";
+  // มีเวลาเข้า
+  if (inExists) {
+    const time = String(record.scanIn).trim();
+    const match = time.match(/(\d{1,2}):(\d{2})/);
 
-return "normal";
+    if (match) {
+      const hour = Number(match[1]);
+
+      if (hour === 7) return "late";
+      if (hour >= 8 && hour <= 11) return `absent${hour - 6}h`;
+      if (hour >= 13 && hour <= 14) return `absent${hour - 7}h`;
+    }
+
+    // มีเวลาเข้าและออกครบ
+    if (outExists) return "normal";
+
+    return "noOut";
+  }
+
+  return "normal";
 }
-
 
 
  
@@ -620,19 +630,53 @@ const statusInfo = {
     label: "ปกติ",
     color: "green"
   },
-  timePending: { label: "รออนุมัติแก้ไขเวลา", color: "yellow" },
-  leavePending: { label: "รออนุมัติลา", color: "yellow" },
+  late: {
+    label: "สาย",
+    color: "orange"
+  },
   absent: {
     label: "ขาดงาน",
     color: "red"
   },
+  absent2h: {
+    label: "ขาดงาน 2 ชม.",
+    color: "red"
+  },
+  absent3h: {
+    label: "ขาดงาน 3 ชม.",
+    color: "red"
+  },
+  absent4h: {
+    label: "ขาดงาน 4 ชม.",
+    color: "red"
+  },
+  absent5h: {
+    label: "ขาดงาน 5 ชม.",
+    color: "red"
+  },
+  absent6h: {
+    label: "ขาดงาน 6 ชม.",
+    color: "red"
+  },
+  absent7h: {
+    label: "ขาดงาน 7 ชม.",
+    color: "red"
+  },
   noIn: {
-    label: "ไม่มีเวลาเข้า",
+    label: "ไม่มีเวลาขาเข้า",
     color: "orange"
   },
   noOut: {
-    label: "ไม่มีเวลาออก",
+    label: "ไม่มีเวลาขาออก",
     color: "orange"
+  },
+  timePending: {
+    label: "รออนุมัติแก้ไขเวลา",
+    color: "yellow"
+  },
+  leavePending: {
+    label: "รออนุมัติลา",
+    color: "yellow"
   },
   holiday: {
     label: "วันหยุด",
@@ -647,13 +691,16 @@ const statusInfo = {
     color: "yellow"
   }
 };
+function statusBadge(status) {
+  // รองรับทั้งสถานะเดียวและหลายสถานะ
+  const statuses = Array.isArray(status) ? status : [status];
 
-
-  function statusBadge(status) {
-    const info = statusInfo[status] || statusInfo.normal;
+  return statuses.map(item => {
+    const info = statusInfo[item] || statusInfo.normal;
 
     return `<span class="status-badge ${info.color}">${info.label}</span>`;
-  }
+  }).join(" ");
+}
 
 
 
@@ -922,7 +969,16 @@ const record = {
 
 
     record.status = getStatus(record);
-     console.log("ตรวจสอบข้อมูลพนักงาน:", {
+record.extraStatuses = [];
+
+const inExists = hasTime(record.scanIn);
+const outExists = hasTime(record.scanOut);
+
+if (inExists && !outExists) {
+  record.extraStatuses.push("noOut");
+}
+
+console.log("ตรวจสอบข้อมูลพนักงาน:", {
   code: record.code,
   name: record.name,
   date: record.date,
@@ -1525,7 +1581,7 @@ if (tableWrapper) {
         <td>${escapeHTML(r.date || "-")}</td>
         <td>${escapeHTML(r.scanIn || "-")}</td>
         <td>${escapeHTML(r.scanOut || "-")}</td>
-        <td>${statusBadge(r.status)}</td>
+        <td>${statusBadge([r.status, ...(r.extraStatuses || [])])}</td>
       </tr>
     `;
   }).join("");
