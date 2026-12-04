@@ -922,7 +922,7 @@ async function sendRequestAlerts() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Admin-Password": adminPassword
+          "X-Admin-Password": window.lineAdminPassword || ""
         },
         body: JSON.stringify({
           records: requestRecords
@@ -2256,6 +2256,7 @@ function setupExport() {
   const LINE_API = "https://attendance-line-bot-rh67.onrender.com";
 
   let adminPassword = "";
+  window.lineAdminPassword = "";
 
   const $ = (id) => document.getElementById(id);
 
@@ -2413,7 +2414,7 @@ function setupExport() {
     }
 
     adminPassword = password;
-    loadLineRequests();
+window.lineAdminPassword = password;
   }
 
  // ผูกปุ่ม ไม่ว่าจะโหลด JS ก่อนหรือหลัง HTML
