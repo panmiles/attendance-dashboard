@@ -604,7 +604,7 @@ function getStatus(record) {
   // มีเวลาเข้า
   if (inExists) {
     const time = String(record.scanIn).trim();
-    const match = time.match(/(\d{1,2}):(\d{2})/);
+    const match = time.match(/(\d{1,2})[.:](\d{2})/);
 
     if (match) {
       const hour = Number(match[1]);
@@ -761,7 +761,9 @@ async function sendAttendanceAlerts() {
       ];
 
       const hasAlertStatus = statuses.some(status =>
-        allowedStatuses.includes(status)
+        allowedStatuses.includes(
+  String(status || "").trim()
+)
       );
 
       return (
