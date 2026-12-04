@@ -1972,6 +1972,7 @@ function setupExcelImport() {
 
 
 
+
 function setupExport() {
   const button = $("exportBtn");
 
@@ -1984,10 +1985,31 @@ function setupExport() {
     try {
       await loadExcelLibrary();
 
-      // ใช้ข้อมูลตามตัวกรองปัจจุบัน
-      const alerts = filteredRecords.filter((record) =>
-        ["absent", "noIn", "noOut"].includes(record.status)
-      );
+      // สถานะที่ต้องการส่งออก
+      const allowedStatuses = [
+        "absent",
+        "absent2h",
+        "absent3h",
+        "absent4h",
+        "absent5h",
+        "absent6h",
+        "absent7h",
+        "noIn",
+        "noOut"
+      ];
+
+      const alerts = filteredRecords.filter(record => {
+        const statuses = [
+          record.status,
+          ...(Array.isArray(record.extraStatuses)
+            ? record.extraStatuses
+            : [])
+        ];
+
+        return statuses.some(status =>
+          allowedStatuses.includes(status)
+        );
+      });
 
       if (alerts.length === 0) {
         showMessage("ไม่มีรายการแจ้งเตือนสำหรับส่งออก");
@@ -1995,23 +2017,38 @@ function setupExport() {
       }
 
       const data = [
-  [
-    "รหัสพนักงาน",
-    "ชื่อ - นามสกุล",
-    "วันที่ทำงาน",
-    "เวลาเข้า",
-    "เวลาออก",
-    "สถานะ"
-  ],
-  ...alerts.map((record) => [
-    record.code,
-    record.name,
-    record.date,
-    record.scanIn || "-",
-    record.scanOut || "-",
-    statusInfo[record.status].label
-  ])
-];
+        [
+          "รหัสพนักงาน",
+          "ชื่อ - นามสกุล",
+          "วันที่ทำงาน",
+          "เวลาเข้า",
+          "เวลาออก",
+          "สถานะ"
+        ],
+        ...alerts.map(record => {
+          const statuses = [
+            record.status,
+            ...(Array.isArray(record.extraStatuses)
+              ? record.extraStatuses
+              : [])
+          ].filter(status =>
+            allowedStatuses.includes(status)
+          );
+
+          const labels = statuses.map(status =>
+            statusInfo[status]?.label || status
+          );
+
+          return [
+            record.code,
+            record.name,
+            record.date,
+            record.scanIn || "-",
+            record.scanOut || "-",
+            labels.join(" + ")
+          ];
+        })
+      ];
 
       const worksheet = XLSX.utils.aoa_to_sheet(data);
       const workbook = XLSX.utils.book_new();
@@ -2035,6 +2072,7 @@ function setupExport() {
     }
   });
 }
+
 
 
   // รองรับทั้งกรณี CodePen โหลด JS ก่อนหรือหลัง HTML
