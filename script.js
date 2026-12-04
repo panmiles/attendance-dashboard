@@ -2405,17 +2405,20 @@ function setupExport() {
   }
 
   // เข้าสู่ระบบผู้ดูแล
-  function loginLineAdmin() {
-    const password = $("adminPassword")?.value.trim();
+function loginLineAdmin() {
+  const password = $("adminPassword")?.value.trim();
 
-    if (!password) {
-      showLineMessage("กรุณากรอกรหัสผ่านผู้ดูแล");
-      return;
-    }
-
-    adminPassword = password;
-window.lineAdminPassword = password;
+  if (!password) {
+    showLineMessage("กรุณากรอกรหัสผ่านผู้ดูแล");
+    return;
   }
+
+  adminPassword = password;
+  window.lineAdminPassword = password;
+
+  showLineMessage("เข้าสู่ระบบแล้ว กำลังโหลดข้อมูล...");
+  loadLineRequests();
+}
 
  // ผูกปุ่ม ไม่ว่าจะโหลด JS ก่อนหรือหลัง HTML
 function initLineAdmin() {
