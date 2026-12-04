@@ -988,7 +988,9 @@ console.log("ตรวจสอบข้อมูลพนักงาน:", {
   scanOut: record.scanOut,
   inExists: hasTime(record.scanIn),
   outExists: hasTime(record.scanOut),
-  status: record.status
+  status: record.status,
+rawScanIn: record.scanIn,
+rawScanOut: record.scanOut
 });
     if (record.status === "absent") {
   console.log("พบพนักงานที่ถูกจัดเป็นขาดงาน:", {
