@@ -789,7 +789,9 @@ async function sendAttendanceAlerts() {
   date: record.date,
   scanIn: record.scanIn || "",
   scanOut: record.scanOut || "",
-      };
+  status: statuses[0],
+  extraStatuses: statuses.slice(1)
+};
     })
     .filter(record =>
       record.code && record.date && record.status
