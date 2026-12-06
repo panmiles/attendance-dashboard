@@ -784,11 +784,11 @@ async function sendAttendanceAlerts() {
       ];
 
       return {
-        code: String(record.code || "").trim(),
-        name: String(record.name || "").trim(),
-        date: record.date,
-        status: statuses[0],
-        extraStatuses: statuses.slice(1)
+  code: String(record.code || "").trim(),
+  name: String(record.name || "").trim(),
+  date: record.date,
+  scanIn: record.scanIn || "",
+  scanOut: record.scanOut || "",
       };
     })
     .filter(record =>
