@@ -1023,7 +1023,12 @@ const record = {
   leaveStatus: getCell(row, columns.leaveStatus)
   }),
 };
-
+    
+console.log("ตรวจสอบสถานะการลา:", {
+  code: record.code,
+  leaveStatus: record.leaveStatus,
+  dayType: record.dayType
+});
 
     record.status = getStatus(record);
 record.extraStatuses = [];
