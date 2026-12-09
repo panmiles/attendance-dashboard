@@ -1438,7 +1438,7 @@ function renderAlertTable() {
     "noOut"
   ];
 
-  const alerts = allRecords.filter(r => {
+  const alerts = filteredRecords.filter(r => {
     const statuses = [
       r.status,
       ...(Array.isArray(r.extraStatuses)
@@ -1958,22 +1958,54 @@ function renderAbsenceSummary() {
   }
 }
 
+
 function getAttendanceDateValue(date) {
-  if (typeof parseThaiDate === "function") {
-    const parsed = parseThaiDate(date);
-    if (parsed instanceof Date && !isNaN(parsed.getTime())) {
+  if (!date) return 0;
+
+  const text = String(date).trim();
+
+  // รองรับวันที่ DD/MM/YYYY หรือ DD-MM-YYYY
+  const dmy = text.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    let year = Number(dmy[3]);
+
+    if (year > 2400) year -= 543;
+
+    const parsed = new Date(year, month - 1, day);
+
+    if (
+      parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day
+    ) {
       return parsed.getTime();
     }
   }
 
-  const timestamp = new Date(date).getTime();
-  return isNaN(timestamp) ? 0 : timestamp;
+  // รองรับวันที่ YYYY-MM-DD
+  const iso = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+
+  if (iso) {
+    let year = Number(iso[1]);
+    if (year > 2400) year -= 543;
+
+    return new Date(
+      year,
+      Number(iso[2]) - 1,
+      Number(iso[3])
+    ).getTime();
+  }
+
+  return 0;
 }
 
-  function renderTables() {
-    renderAlertTable();
-    applyFilters();
-  }
+ function renderTables() {
+  applyFilters();
+  renderAlertTable();
+}
 
   // ค้นหาและกรองข้อมูล
   
