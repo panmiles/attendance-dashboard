@@ -373,6 +373,14 @@ function detectColumns(rows) {
       hide: findColumn(headers, ["ไม่ต้องแสดงในรายงาน"])
     };
 
+console.log("ตรวจสอบคอลัมน์ Excel:", {
+  headerRow: rowIndex,
+  leaveStatusIndex: columns.leaveStatus,
+  leaveStatusHeader: columns.leaveStatus >= 0
+    ? headers[columns.leaveStatus]
+    : "ไม่พบหัวคอลัมน์สถานะอนุมัติลา"
+});
+    
     if (columns.scanIn !== -1 && columns.scanOut !== -1) {
       return {
         headerRow: rowIndex,
